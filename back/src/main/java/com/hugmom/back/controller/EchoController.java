@@ -3,6 +3,7 @@ package com.hugmom.back.controller;
 import com.hugmom.back.common.Result;
 import com.hugmom.back.entity.AnnualReport;
 import com.hugmom.back.entity.MotherReply;
+import com.hugmom.back.emotion.EmotionAnalysisResult;
 import com.hugmom.back.service.EchoService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -161,5 +162,62 @@ public class EchoController {
         
         Map<String, Object> stories = echoService.getWelfareStories(page, pageSize);
         return Result.success("获取成功", stories);
+    }
+
+    // ========== 情感分析相关接口 ==========
+
+    /**
+     * 分析文本情感（细粒度分类）
+     */
+    @PostMapping("/emotion/analyze")
+    public Result<EmotionAnalysisResult> analyzeEmotion(
+            HttpServletRequest request,
+            @RequestBody Map<String, Object> params) {
+
+        String text = (String) params.get("text");
+        if (text == null || text.trim().isEmpty()) {
+            return Result.fail("分析文本不能为空");
+        }
+
+        EmotionAnalysisResult result = echoService.analyzeEmotion(text);
+        return Result.success("分析成功", result);
+    }
+
+    /**
+     * 分析文本情感并关联回复模板
+     */
+    @PostMapping("/emotion/analyze-template")
+    public Result<EmotionAnalysisResult> analyzeEmotionWithTemplate(
+            HttpServletRequest request,
+            @RequestBody Map<String, Object> params) {
+
+        String text = (String) params.get("text");
+        String memberId = params.get("memberId") != null ?
+                (String) params.get("memberId") : "member_001";
+
+        if (text == null || text.trim().isEmpty()) {
+            return Result.fail("分析文本不能为空");
+        }
+
+        EmotionAnalysisResult result = echoService.analyzeEmotionWithTemplate(text, memberId);
+        return Result.success("分析成功", result);
+    }
+
+    /**
+     * 简单情感检测（兼容旧接口）
+     */
+    @PostMapping("/emotion/detect")
+    public Result<Map<String, Object>> detectEmotion(
+            HttpServletRequest request,
+            @RequestBody Map<String, Object> params) {
+
+        String text = (String) params.get("text");
+        String emotion = echoService.detectEmotion(text);
+
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put("emotion", emotion);
+        result.put("text", text);
+
+        return Result.success("检测成功", result);
     }
 }

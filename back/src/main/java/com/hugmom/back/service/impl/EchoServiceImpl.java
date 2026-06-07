@@ -8,6 +8,8 @@ import cn.hutool.json.JSONUtil;
 import com.hugmom.back.common.BusinessException;
 import com.hugmom.back.common.ResultCode;
 import com.hugmom.back.entity.*;
+import com.hugmom.back.emotion.EmotionAnalysisResult;
+import com.hugmom.back.emotion.EmotionAnalysisService;
 import com.hugmom.back.mapper.*;
 import com.hugmom.back.service.EchoService;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +52,9 @@ public class EchoServiceImpl implements EchoService {
     @Autowired
     private FamilyMemberMapper familyMemberMapper;
 
+    @Autowired
+    private EmotionAnalysisService emotionAnalysisService;
+
     // ========== 妈妈回复相关实现 ==========
 
     @Override
@@ -83,8 +88,13 @@ public class EchoServiceImpl implements EchoService {
             reply.setContent("❤️"); // 表情回复
         }
 
-        // AI情感识别（简化实现）
-        reply.setEmotion(detectEmotion(reply.getContent()));
+        // AI情感识别（集成细粒度情感分析服务）
+        EmotionAnalysisResult emotionResult = emotionAnalysisService.analyze(reply.getContent());
+        reply.setEmotion(emotionResult.getPrimaryEmotion().getCode());
+        log.info("情感分析结果 - 主情感: {}, 置信度: {}, 关键词: {}",
+                emotionResult.getPrimaryEmotionName(),
+                emotionResult.getPrimaryConfidence(),
+                emotionResult.getKeywords());
 
         motherReplyMapper.insert(reply);
         log.info("妈妈回复发送成功 - replyId:{}", reply.getReplyId());
@@ -364,21 +374,21 @@ public class EchoServiceImpl implements EchoService {
         return "妈妈也想你了，注意保暖！";
     }
 
-    /**
-     * 检测情感标签
-     */
-    private String detectEmotion(String content) {
-        if (content == null) {
-            return "warm";
-        }
-        if (content.contains("想你") || content.contains("爱你")) {
-            return "warm";
-        } else if (content.contains("注意") || content.contains("保重")) {
-            return "caring";
-        } else if (content.contains("棒") || content.contains("优秀")) {
-            return "proud";
-        }
-        return "warm";
+    // ========== 情感分析相关实现 ==========
+
+    @Override
+    public EmotionAnalysisResult analyzeEmotion(String text) {
+        return emotionAnalysisService.analyze(text);
+    }
+
+    @Override
+    public EmotionAnalysisResult analyzeEmotionWithTemplate(String text, String memberId) {
+        return emotionAnalysisService.analyzeWithTemplate(text, memberId);
+    }
+
+    @Override
+    public String detectEmotion(String text) {
+        return emotionAnalysisService.detectEmotion(text);
     }
 
     /**

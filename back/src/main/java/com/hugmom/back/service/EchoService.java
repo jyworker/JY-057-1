@@ -2,6 +2,7 @@ package com.hugmom.back.service;
 
 import com.hugmom.back.entity.AnnualReport;
 import com.hugmom.back.entity.MotherReply;
+import com.hugmom.back.emotion.EmotionAnalysisResult;
 
 import java.util.List;
 import java.util.Map;
@@ -79,4 +80,21 @@ public interface EchoService {
      * 记录拥抱公益贡献（在发送拥抱时调用）
      */
     void recordHugContribution(String userId);
+
+    // ========== 情感分析相关 ==========
+
+    /**
+     * 分析文本情感（细粒度分类）
+     */
+    EmotionAnalysisResult analyzeEmotion(String text);
+
+    /**
+     * 分析文本情感并关联回复模板
+     */
+    EmotionAnalysisResult analyzeEmotionWithTemplate(String text, String memberId);
+
+    /**
+     * 检测情感标签（简化版，兼容旧接口）
+     */
+    String detectEmotion(String text);
 }
